@@ -389,12 +389,14 @@ as you go, one note per subject, no secrets). It lives in
 
 - *As a plugin*: in claude.ai, open the customization menu, **Plugins** tab, **Add marketplace**, enter
   `vdeabreu/obsidian-memory-mcp`, then install `obsidian-memory`.
-- *As a standalone skill*: zip it and upload it in **Settings → Capabilities → Skills** (code execution must
-  be on):
+- *As a standalone skill*: download
+  [`obsidian-memory-skill.zip`](https://github.com/vdeabreu/obsidian-memory-mcp/raw/main/dist/obsidian-memory-skill.zip)
+  and upload it in **Settings → Capabilities → Skills** (code execution must be on).
 
-  ```bash
-  cd plugin/obsidian-memory/skills && zip -r obsidian-memory.zip obsidian-memory
-  ```
+  The zip is built from the skill folder by `python scripts/build_skill_zip.py` (CI checks it is up to date).
+  Build your own the same way if you change the skill: an archive made with Windows PowerShell 5.1's
+  `Compress-Archive` stores `\` in its paths, which claude.ai refuses ("Zip file contains path with invalid
+  characters").
 
 **Claude Code** — two ways:
 
@@ -591,9 +593,11 @@ src/obsidian_memory_mcp/
   vault.py     reading the vault, writing the memory, history, index, log
   auth.py      static token and single-user OAuth server (login page)
   server.py    MCP tools, HTTP app, command line
-plugin/obsidian-memory/   the skill, as a Claude plugin
-deploy/                   systemd, installer, Caddy, nginx, sample configuration
-Dockerfile, compose.yaml  Docker install
+plugin/obsidian-memory/         the skill, as a Claude plugin
+dist/obsidian-memory-skill.zip  the skill, zipped for upload in claude.ai
+scripts/build_skill_zip.py      rebuilds that zip
+deploy/                         systemd, installer, Apache, Caddy, nginx, sample configuration
+Dockerfile, compose.yaml        Docker install
 ```
 
 MIT license.
