@@ -26,6 +26,7 @@ def build() -> bytes:
         for path in sorted(p for p in SKILL.rglob("*") if p.is_file()):
             info = zipfile.ZipInfo(f"{SKILL.name}/{path.relative_to(SKILL).as_posix()}", EPOCH)
             info.compress_type = zipfile.ZIP_STORED  # deflate output varies with the zlib version
+            info.create_system = 3  # Unix; Python records the building OS otherwise (0 on Windows)
             info.external_attr = 0o100644 << 16
             # Normalise line endings so a Windows checkout builds the same bytes.
             archive.writestr(info, path.read_bytes().replace(b"\r\n", b"\n"))
