@@ -27,9 +27,10 @@ services:
       - "${VAULT_PATH:?set VAULT_PATH in .env}:/vault"
       - ./state:/state
     # Only reachable from the host: put a reverse proxy with HTTPS in front. Don't change this to
-    # "8765:8765": Docker publishes ports past host firewalls such as ufw.
+    # "8765:8765": Docker publishes ports past host firewalls such as ufw. Set HOST_PORT in .env
+    # if 8765 is already taken on the host.
     ports:
-      - "127.0.0.1:8765:8765"
+      - "127.0.0.1:${HOST_PORT:-8765}:8765"
     read_only: true
     tmpfs: [/tmp]
     security_opt: ["no-new-privileges:true"]

@@ -242,7 +242,10 @@ sudo ln -s ../sites-available/obsidian-memory-mcp /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-**With another proxy** (Apache, Traefik, Nginx Proxy Manager…): forward the whole subdomain to
+**With Apache**: `deploy/apache.conf` holds the steps and the virtual host (with the `/mcp` IP rule);
+certbot adds the HTTPS part.
+
+**With another proxy** (Traefik, Nginx Proxy Manager…): forward the whole subdomain to
 `http://127.0.0.1:8765`, **keep the `Host` header**, set `X-Forwarded-For` to the client address and
 `X-Forwarded-Proto: https`, **turn off response buffering**, and allow `/mcp` only from Anthropic's ranges. If
 the proxy is not on the same machine (or runs in a container), put its IP in `OBSIDIAN_MEMORY_TRUSTED_PROXIES`,
@@ -290,6 +293,7 @@ VAULT_PATH=/home/alice/Obsidian/MyVault       # the vault on the host
 VAULT_UID=1000                                # id -u alice
 VAULT_GID=1000                                # id -g alice
 OBSIDIAN_MEMORY_PUBLIC_URL=https://memory.example.com
+#HOST_PORT=8767                               # if 8765 is already taken on the host
 ```
 
 (The `OBSIDIAN_MEMORY_VAULT`, `..._TOKEN_FILE` and `..._PASSWORD_HASH_FILE` lines of `.env` are ignored:
