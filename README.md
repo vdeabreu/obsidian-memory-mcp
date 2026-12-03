@@ -507,7 +507,15 @@ sudo git pull
 sudo ./deploy/install.sh          # the options from the first install are reused
 ```
 
-With Docker: `git pull && docker compose up -d --build`.
+With Docker:
+
+```bash
+git pull && docker compose build --pull --no-cache && docker compose up -d
+```
+
+`--pull` fetches the latest base image (operating system security fixes) and `--no-cache` reinstalls the Python
+dependencies at their latest allowed versions; a plain `up -d --build` reuses the cached layers and gets
+neither. Run it regularly, even when the project itself has not changed.
 
 **Status and logs**
 
