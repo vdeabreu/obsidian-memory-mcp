@@ -275,10 +275,11 @@ cd obsidian-memory-mcp
 
 # Secrets
 mkdir -p secrets state
-docker run --rm python:3.13-slim python -c "import secrets; print(secrets.token_urlsafe(48))" > secrets/token
 docker build -t obsidian-memory-mcp:local .
-docker run --rm -it obsidian-memory-mcp:local hash-password > secrets/password_hash   # for claude.ai
-touch secrets/password_hash                                                             # (empty = no claude.ai)
+docker run --rm obsidian-memory-mcp:local gen-token > secrets/token
+touch secrets/password_hash                     # empty = no password login (claude.ai)
+# For claude.ai and mobile, store the password hash (the prompts stay on screen, only the hash is saved):
+docker run --rm -it -u "$(id -u):$(id -g)" -v "$PWD/secrets:/out" --entrypoint sh obsidian-memory-mcp:local   -c 'obsidian-memory-mcp hash-password > /out/password_hash'
 chmod 600 secrets/*
 
 # Configuration
