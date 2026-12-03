@@ -242,7 +242,10 @@ sudo ln -s ../sites-available/obsidian-memory-mcp /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-**With another proxy** (Apache, Traefik, Nginx Proxy Manager…): forward the whole subdomain to
+**With Apache**: `deploy/apache.conf` holds the steps and the virtual host (with the `/mcp` IP rule);
+certbot adds the HTTPS part.
+
+**With another proxy** (Traefik, Nginx Proxy Manager…): forward the whole subdomain to
 `http://127.0.0.1:8765`, **keep the `Host` header**, set `X-Forwarded-For` to the client address and
 `X-Forwarded-Proto: https`, **turn off response buffering**, and allow `/mcp` only from Anthropic's ranges. If
 the proxy is not on the same machine (or runs in a container), put its IP in `OBSIDIAN_MEMORY_TRUSTED_PROXIES`,
@@ -272,10 +275,11 @@ cd obsidian-memory-mcp
 
 # Secrets
 mkdir -p secrets state
-docker run --rm python:3.13-slim python -c "import secrets; print(secrets.token_urlsafe(48))" > secrets/token
 docker build -t obsidian-memory-mcp:local .
-docker run --rm -it obsidian-memory-mcp:local hash-password > secrets/password_hash   # for claude.ai
-touch secrets/password_hash                                                             # (empty = no claude.ai)
+docker run --rm obsidian-memory-mcp:local gen-token > secrets/token
+touch secrets/password_hash                     # empty = no password login (claude.ai)
+# For claude.ai and mobile, store the password hash (the prompts stay on screen, only the hash is saved):
+docker run --rm -it -u "$(id -u):$(id -g)" -v "$PWD/secrets:/out" --entrypoint sh obsidian-memory-mcp:local   -c 'obsidian-memory-mcp hash-password > /out/password_hash'
 chmod 600 secrets/*
 
 # Configuration
@@ -290,6 +294,7 @@ VAULT_PATH=/home/alice/Obsidian/MyVault       # the vault on the host
 VAULT_UID=1000                                # id -u alice
 VAULT_GID=1000                                # id -g alice
 OBSIDIAN_MEMORY_PUBLIC_URL=https://memory.example.com
+#HOST_PORT=8767                               # if 8765 is already taken on the host
 ```
 
 (The `OBSIDIAN_MEMORY_VAULT`, `..._TOKEN_FILE` and `..._PASSWORD_HASH_FILE` lines of `.env` are ignored:
