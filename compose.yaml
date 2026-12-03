@@ -1,0 +1,47 @@
+# docker compose up -d --build
+# Settings come from .env (copy deploy/env.example), secrets from ./secrets/.
+services:
+  obsidian-memory-mcp:
+    build: .
+    image: obsidian-memory-mcp:local
+    container_name: obsidian-memory-mcp
+    restart: unless-stopped
+    # uid:gid that owns the vault on the host (id -u; id -g).
+    user: "${VAULT_UID:-1000}:${VAULT_GID:-1000}"
+    env_file: .env
+    environment:
+      OBSIDIAN_MEMORY_VAULT: /vault
+      OBSIDIAN_MEMORY_STATE_DIR: /state
+      # Inside the container the server must listen on the container's network; the port is
+      # only published on the host's loopback below.
+      OBSIDIAN_MEMORY_HOST: 0.0.0.0
+      OBSIDIAN_MEMORY_ALLOW_NON_LOOPBACK_LISTEN: "true"
+      OBSIDIAN_MEMORY_PORT: "8765"
+      # The reverse proxy on the host reaches the container through the Docker bridge gateway.
+      # If your Docker uses another address pool, set this to that range.
+      OBSIDIAN_MEMORY_TRUSTED_PROXIES: "172.16.0.0/12"
+      OBSIDIAN_MEMORY_TOKEN_FILE: /run/secrets/token
+      OBSIDIAN_MEMORY_PASSWORD_HASH_FILE: /run/secrets/password_hash
+    secrets: [token, password_hash]
+    volumes:
+      - "${VAULT_PATH:?set VAULT_PATH in .env}:/vault"
+      - ./state:/state
+    # Only reachable from the host: put a reverse proxy with HTTPS in front. Don't change this to
+    # "8765:8765": Docker publishes ports past host firewalls such as ufw.
+    ports:
+      - "127.0.0.1:8765:8765"
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+
+secrets:
+  token:
+    file: ./secrets/token
+  password_hash:
+    file: ./secrets/password_hash

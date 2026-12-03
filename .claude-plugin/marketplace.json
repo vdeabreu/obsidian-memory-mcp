@@ -1,0 +1,13 @@
+{
+  "name": "obsidian-memory",
+  "owner": { "name": "obsidian-memory-mcp contributors" },
+  "description": "Claude's long-term memory in an Obsidian vault.",
+  "plugins": [
+    {
+      "name": "obsidian-memory",
+      "source": "./plugin/obsidian-memory",
+      "description": "Claude reads and fills your Obsidian vault as its long-term memory (needs the obsidian-memory connector).",
+      "version": "0.1.0"
+    }
+  ]
+}

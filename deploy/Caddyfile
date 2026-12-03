@@ -1,0 +1,25 @@
+# Caddy: the HTTPS certificate is automatic. Replace memory.example.com with your domain.
+memory.example.com {
+	# Only Anthropic's outbound ranges may call /mcp, so a leaked token is useless from anywhere
+	# else. OAuth endpoints (/authorize, /login, /token, /register, /.well-known/...) stay open:
+	# your own browser uses them. Add the addresses of your own Claude Code machines (home IP,
+	# Tailscale range) after the Anthropic ranges, and keep this list in sync with
+	# OBSIDIAN_MEMORY_MCP_ALLOWED_IPS and with "Outbound IP addresses" on
+	# https://platform.claude.com/docs/en/api/ip-addresses (checked 2026-11).
+	@mcp_outside {
+		path /mcp /mcp/*
+		not remote_ip 160.79.104.0/21 153.61.208.0/20
+	}
+	respond @mcp_outside 403
+
+	request_body {
+		max_size 5MB
+	}
+	reverse_proxy 127.0.0.1:8765 {
+		# Streamable HTTP: never buffer responses.
+		flush_interval -1
+	}
+	log {
+		output file /var/log/caddy/obsidian-memory-mcp.log
+	}
+}

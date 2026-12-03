@@ -1,0 +1,48 @@
+# systemd unit. deploy/install.sh fills in @USER@ and @VAULT@.
+[Unit]
+Description=obsidian-memory-mcp (Claude memory in an Obsidian vault)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=@USER@
+Group=@GROUP@
+EnvironmentFile=/etc/obsidian-memory-mcp/env
+# Secrets are handed over by systemd, readable only by this service.
+LoadCredential=token:/etc/obsidian-memory-mcp/token
+LoadCredential=password-hash:/etc/obsidian-memory-mcp/password-hash
+Environment=OBSIDIAN_MEMORY_TOKEN_FILE=%d/token
+Environment=OBSIDIAN_MEMORY_PASSWORD_HASH_FILE=%d/password-hash
+StateDirectory=obsidian-memory-mcp
+StateDirectoryMode=0700
+ExecStart=/opt/obsidian-memory-mcp/.venv/bin/obsidian-memory-mcp serve
+Restart=on-failure
+RestartSec=5
+
+# Hardening: the whole system is read-only; only the vault and the state directory are writable.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=@VAULT@
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

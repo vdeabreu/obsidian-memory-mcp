@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "obsidian-memory-mcp"
+version = "0.1.0"
+description = "Self-hosted MCP server that makes an Obsidian vault the long-term memory of every Claude client."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = [
+    "mcp>=2.3,<3",
+    "uvicorn>=0.30",
+    "pyyaml>=6",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+obsidian-memory-mcp = "obsidian_memory_mcp.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/obsidian_memory_mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP"]

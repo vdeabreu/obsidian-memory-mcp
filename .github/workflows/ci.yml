@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+          allow-prereleases: true
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: pytest -q
+
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: shellcheck deploy/install.sh
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build -t obsidian-memory-mcp .
+      - name: The image runs the test suite
+        run: |
+          docker run --rm --entrypoint sh -v "$PWD/tests:/app/tests:ro" -u root obsidian-memory-mcp -c \
+            "pip install -q pytest && cd /app && python -m pytest -q -p no:cacheprovider tests"
+      - name: The container starts, serves /healthz and guards /mcp
+        run: |
+          mkdir -p vault state
+          echo "# Note" > vault/Note.md
+          token=$(python3 -c "import secrets; print(secrets.token_urlsafe(48))")
+          docker run -d --name omm -u "$(id -u):$(id -g)" -p 127.0.0.1:8765:8765 \
+            --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true \
+            -v "$PWD/vault:/vault" -v "$PWD/state:/state" \
+            -e OBSIDIAN_MEMORY_PUBLIC_URL=http://localhost:8765 \
+            -e OBSIDIAN_MEMORY_HOST=0.0.0.0 -e OBSIDIAN_MEMORY_ALLOW_NON_LOOPBACK_LISTEN=true \
+            -e OBSIDIAN_MEMORY_TOKEN="$token" \
+            obsidian-memory-mcp
+          for i in $(seq 30); do curl -fsS http://localhost:8765/healthz && break; sleep 1; done
+          echo
+          curl -fsS http://localhost:8765/healthz | grep -q '"status":"ok"'
+          # Default IP filter: only Anthropic's ranges reach /mcp, even with the right token.
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8765/mcp \
+            -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+            -H 'Accept: application/json, text/event-stream' -d '{}')
+          test "$code" = 403
+          test -f vault/Claude/_Index.md
+      - if: failure()
+        run: docker logs omm || true

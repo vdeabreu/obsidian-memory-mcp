@@ -1,0 +1,7 @@
+{
+  "name": "obsidian-memory",
+  "version": "0.1.0",
+  "description": "Claude uses your Obsidian vault as its long-term memory, through the obsidian-memory-mcp connector.",
+  "author": { "name": "obsidian-memory-mcp contributors" },
+  "license": "MIT"
+}
